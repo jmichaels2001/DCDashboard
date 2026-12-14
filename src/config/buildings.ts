@@ -1,0 +1,63 @@
+// The single source of truth for the clickable buildings and where their data comes from.
+// Adding a building = adding one entry here (and a sprite in tools/art/landmarks.ts with the same id).
+// Both the page and scripts/fetch-data.ts read this file.
+
+export type Branch = 'legislative' | 'executive' | 'judicial';
+
+export type Sources = {
+  news?: string;          // Google News search query
+  statements?: string;    // official domain, searched as site:<domain> on Google News
+  register?: string[];    // Federal Register agency slugs: rules, notices and filings
+  bills?: boolean;        // latest bills from Congress.gov
+};
+
+export type Building = {
+  id: string;             // stable key; sprite name and data file name (public/data/<id>.json)
+  name: string;
+  branch: Branch;
+  at: [number, number];   // top-left of the sprite on the map, in 16px tiles
+  sources: Sources;
+};
+
+// Every feed item, whatever its source, has this shape. public/data/<id>.json holds one list per feed.
+export type Item = { title: string; url: string; date: string; source: string };
+export type BuildingData = { updated: string } & { [K in keyof Sources]?: Item[] };
+
+export const buildings: Building[] = [
+  {
+    id: 'capitol', name: 'U.S. Capitol', branch: 'legislative', at: [75, 26],
+    sources: { news: 'Congress', statements: 'speaker.gov', bills: true },
+  },
+  {
+    id: 'white-house', name: 'The White House', branch: 'executive', at: [40, 6],
+    sources: { news: '"White House"', statements: 'whitehouse.gov', register: ['executive-office-of-the-president'] },
+  },
+  {
+    id: 'supreme-court', name: 'Supreme Court', branch: 'judicial', at: [82, 7],
+    sources: { news: '"Supreme Court" ruling', statements: 'supremecourt.gov' },
+  },
+  {
+    id: 'treasury', name: 'Department of the Treasury', branch: 'executive', at: [59, 4],
+    sources: { news: 'Treasury Department', statements: 'treasury.gov', register: ['treasury-department'] },
+  },
+  {
+    id: 'justice', name: 'Department of Justice', branch: 'executive', at: [63, 15],
+    sources: { news: '"Justice Department"', statements: 'justice.gov', register: ['justice-department'] },
+  },
+  {
+    id: 'state', name: 'Department of State', branch: 'executive', at: [24, 10],
+    sources: { news: '"State Department"', statements: 'state.gov', register: ['state-department'] },
+  },
+  {
+    id: 'hhs', name: 'Health and Human Services', branch: 'executive', at: [64, 42],
+    sources: { news: '"Health and Human Services"', statements: 'hhs.gov', register: ['health-and-human-services-department'] },
+  },
+  {
+    id: 'pentagon', name: 'Department of Defense', branch: 'executive', at: [0, 44],
+    sources: { news: 'Pentagon', statements: 'defense.gov', register: ['defense-department'] },
+  },
+];
+
+export const feedLabels: Record<keyof Sources, string> = {
+  news: 'News', statements: 'Statements', register: 'Filings', bills: 'Bills',
+};

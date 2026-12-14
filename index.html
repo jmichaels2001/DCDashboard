@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Washington, today</title>
+  <meta name="description" content="A pixel-art map of Washington DC. Click a building for its latest news, statements, filings and bills.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap">
+</head>
+<body>
+  <header>
+    <h1>Washington, today</h1>
+    <p>Drag to look around, scroll or pinch to zoom. Click a building for its latest news, statements, filings and bills. A letter above a roof means something new.</p>
+  </header>
+  <main>
+    <div class="stage">
+      <div class="label" hidden><strong></strong><span></span></div>
+      <div class="zoom"><button class="zoom-in" type="button" aria-label="Zoom in">+</button><button class="zoom-out" type="button" aria-label="Zoom out">−</button></div>
+    </div>
+    <aside hidden>
+      <button class="close" type="button" aria-label="Close">×</button>
+      <h2></h2>
+      <div role="tablist"></div>
+      <p class="note"></p>
+      <ol></ol>
+    </aside>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
