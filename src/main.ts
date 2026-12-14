@@ -14,6 +14,10 @@ import './style.css';
 TextureStyle.defaultOptions.scaleMode = 'nearest';     // crisp pixels at every zoom
 
 const stage = document.querySelector<HTMLElement>('.stage')!;
+// If anything fails to start, say so on the map instead of leaving it blank.
+const fail = (e: unknown) => { stage.dataset.error = `The map could not start (${e instanceof Error ? e.message : String(e)}). Try a hard refresh.`; };
+addEventListener('error', (e) => fail(e.error ?? e.message));
+addEventListener('unhandledrejection', (e) => fail(e.reason));
 const label = document.querySelector<HTMLElement>('.label')!;
 const panel = createPanel(document.querySelector('aside')!);
 
