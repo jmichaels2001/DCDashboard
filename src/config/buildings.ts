@@ -21,7 +21,9 @@ export type Building = {
 
 // Every feed item, whatever its source, has this shape. public/data/<id>.json holds one list per feed.
 export type Item = { title: string; url: string; date: string; source: string };
-export type BuildingData = { updated: string } & { [K in keyof Sources]?: Item[] };
+// AI brief written daily from the items. Each point cites the source items it draws on.
+export type Summary = { points: { text: string; sources: Item[] }[]; model: string };
+export type BuildingData = { updated: string; summary?: Summary } & { [K in keyof Sources]?: Item[] };
 
 export const buildings: Building[] = [
   {

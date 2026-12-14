@@ -25,7 +25,9 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run data
-        env: { CONGRESS_API_KEY: '${{ secrets.CONGRESS_API_KEY }}' }
+        env:
+          CONGRESS_API_KEY: '${{ secrets.CONGRESS_API_KEY }}'
+          ANTHROPIC_API_KEY: '${{ secrets.ANTHROPIC_API_KEY }}'
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with: { path: dist, name: '${{ env.ARTIFACT }}' }

@@ -68,5 +68,17 @@ li { display: grid; gap: 2px; padding-bottom: 12px; border-bottom: 2px dashed #e
 li a { color: var(--ink); font-weight: 600; text-decoration: none; }
 li a:hover { text-decoration: underline; }
 small { color: var(--muted); font-size: 13px; }
-.note { color: var(--muted); margin: 0; }
-.note:empty { display: none; }
+.note { color: var(--muted); margin: 12px 0 0; font-size: 14px; }
+h3 { font: 700 15px 'Pixelify Sans', monospace; margin: 16px 0 8px; }
+h3:first-child { margin-top: 0; }
+
+/* AI brief: one card-less point per line, its sources as small chips beneath. */
+.brief { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.brief li { display: grid; gap: 6px; padding-left: 14px; border-left: 4px solid var(--flag, var(--line)); }
+.brief p { margin: 0; font-size: 16px; line-height: 1.45; }
+.cites { display: flex; flex-wrap: wrap; gap: 6px; }
+.cites a {
+  font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #efeadb; color: var(--ink);
+  text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cites a:hover { background: #e2dcc8; }
