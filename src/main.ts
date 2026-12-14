@@ -1,6 +1,6 @@
 // Entry point: loads the art, builds the world, and wires hover, click, camera, lighting and the panel.
 
-import { Application, Assets, Container, Spritesheet, TextureStyle } from 'pixi.js';
+import { Application, Assets, Container, Spritesheet, TextureStyle, type Texture } from 'pixi.js';
 import { buildScene } from './world/scene';
 import { startLife } from './world/life';
 import { camera } from './world/camera';
@@ -26,7 +26,11 @@ const app = new Application();
 await app.init({ preference: 'webgl', resizeTo: stage, background: '#2f86c8', antialias: false, roundPixels: true, autoDensity: true, resolution: devicePixelRatio });
 stage.prepend(app.canvas);
 
-const sheet: Spritesheet = await Assets.load(`${import.meta.env.BASE_URL}sprites/atlas.json`);
+// Load the atlas by versioned URL so a cached copy from an older deploy is never used.
+const atlas = (file: string) => `${import.meta.env.BASE_URL}sprites/${file}?v=${__ATLAS_VERSION__}`;
+const [atlasData, atlasTexture] = await Promise.all([fetch(atlas('atlas.json')).then((r) => r.json()), Assets.load<Texture>(atlas('atlas.png'))]);
+const sheet = new Spritesheet(atlasTexture, atlasData);
+await sheet.parse();
 const { world, things, night, landmarks, glow, blocked } = buildScene(app.renderer, sheet);
 
 // Layers: the graded world, then the night glow added on top, then weather in screen space.
