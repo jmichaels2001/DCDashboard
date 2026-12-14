@@ -37,14 +37,23 @@ canvas { display: block; }
 
 aside {
   position: relative; background: var(--card); border: 4px solid var(--line); border-radius: 12px;
-  box-shadow: 0 6px 0 var(--line); padding: 18px; align-self: start; max-height: min(76vh, 760px); overflow-y: auto;
+  box-shadow: 0 6px 0 var(--line); align-self: start; max-height: min(76vh, 760px);
+  display: flex; flex-direction: column; overflow: hidden;
   border-top: 14px solid var(--flag, var(--line));
 }
+aside[hidden] { display: none; }
 aside[data-branch=legislative] { --flag: var(--legislative); }
 aside[data-branch=executive] { --flag: var(--executive); }
 aside[data-branch=judicial] { --flag: var(--judicial); }
-h2 { margin: 0 40px 12px 0; font-size: 26px; line-height: 1.1; }
-.close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; background: none; font-size: 28px; cursor: pointer; color: var(--ink); }
+/* The title row stays put while only the list below it scrolls, so Close is always reachable. */
+.panel-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px 12px; border-bottom: 2px dashed #e0dccd; }
+.panel-body { overflow-y: auto; padding: 14px 18px 18px; }
+h2 { margin: 0; flex: 1; font-size: 26px; line-height: 1.1; }
+.close {
+  flex: none; min-height: 44px; padding: 0 12px; border: 3px solid var(--line); border-radius: 8px;
+  background: #fff; color: var(--ink); font: 600 15px Inter, system-ui, sans-serif; cursor: pointer;
+}
+.close:hover { background: #f1eee4; }
 
 [role=tablist] { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 [role=tab] {

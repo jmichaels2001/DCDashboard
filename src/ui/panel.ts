@@ -52,5 +52,5 @@ export function createPanel(root: HTMLElement) {
   const close = () => { root.hidden = true; current = null; };
   root.querySelector<HTMLButtonElement>('.close')!.onclick = close;
   addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-  return { open };
+  return { open, close };
 }

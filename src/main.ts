@@ -49,6 +49,11 @@ for (const l of landmarks) {
     fresh.set(building.id, n);
   });
 }
+// Clicking empty map (not a building, not a drag) closes the panel.
+app.stage.eventMode = 'static';
+app.stage.hitArea = app.screen;
+app.stage.on('pointertap', (e) => { if (e.target === app.stage && !cam.wasDrag()) panel.close(); });
+
 app.canvas.addEventListener('pointermove', (e) => {
   const flip = e.offsetX > stage.clientWidth * 0.6;
   label.style.translate = `${flip ? e.offsetX - label.offsetWidth - 14 : e.offsetX + 16}px ${e.offsetY + 16}px`;

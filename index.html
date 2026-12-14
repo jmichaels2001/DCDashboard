@@ -19,11 +19,15 @@
       <div class="zoom"><button class="zoom-in" type="button" aria-label="Zoom in">+</button><button class="zoom-out" type="button" aria-label="Zoom out">−</button></div>
     </div>
     <aside hidden>
-      <button class="close" type="button" aria-label="Close">×</button>
-      <h2></h2>
-      <div role="tablist"></div>
-      <p class="note"></p>
-      <ol></ol>
+      <div class="panel-head">
+        <h2></h2>
+        <button class="close" type="button">Close ✕</button>
+      </div>
+      <div class="panel-body">
+        <div role="tablist"></div>
+        <p class="note"></p>
+        <ol></ol>
+      </div>
     </aside>
   </main>
   <script type="module" src="/src/main.ts"></script>
