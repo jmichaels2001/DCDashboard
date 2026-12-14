@@ -1,5 +1,8 @@
 # Every morning: pull fresh data, build the site, publish it to GitHub Pages.
 # Also runs on every push to main, and by hand from the Actions tab.
+#
+# The Pages artifact is named per run attempt, so "Re-run jobs" never finds two artifacts with
+# the same name (which makes deploy-pages fail).
 name: Refresh and deploy
 
 on:
@@ -8,12 +11,14 @@ on:
   workflow_dispatch:
 
 permissions: { contents: read, pages: write, id-token: write }
-concurrency: { group: pages, cancel-in-progress: true }
+concurrency: { group: pages, cancel-in-progress: false }
+
+env:
+  ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -23,6 +28,13 @@ jobs:
         env: { CONGRESS_API_KEY: '${{ secrets.CONGRESS_API_KEY }}' }
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
-        with: { path: dist }
+        with: { path: dist, name: '${{ env.ARTIFACT }}' }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+        with: { artifact_name: '${{ env.ARTIFACT }}' }
