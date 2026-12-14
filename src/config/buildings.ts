@@ -1,5 +1,5 @@
 // The single source of truth for the clickable buildings and where their data comes from.
-// Adding a building = adding one entry here (and a sprite in tools/art/landmarks.ts with the same id).
+// Adding a building = adding one entry here (and a voxel model in tools/art/iso/landmarks.ts with the same id).
 // Both the page and scripts/fetch-data.ts read this file.
 
 export type Branch = 'legislative' | 'executive' | 'judicial';
@@ -15,7 +15,7 @@ export type Building = {
   id: string;             // stable key; sprite name and data file name (public/data/<id>.json)
   name: string;
   branch: Branch;
-  at: [number, number];   // top-left of the sprite on the map, in 16px tiles
+  at: [number, number];   // map tile under the model's back corner (its x/y origin); see src/world/layout.ts
   sources: Sources;
 };
 
@@ -27,35 +27,35 @@ export type BuildingData = { updated: string; summary?: Summary } & { [K in keyo
 
 export const buildings: Building[] = [
   {
-    id: 'capitol', name: 'U.S. Capitol', branch: 'legislative', at: [75, 26],
+    id: 'capitol', name: 'U.S. Capitol', branch: 'legislative', at: [57, 16],
     sources: { news: 'Congress', statements: 'speaker.gov', bills: true },
   },
   {
-    id: 'white-house', name: 'The White House', branch: 'executive', at: [40, 6],
+    id: 'white-house', name: 'The White House', branch: 'executive', at: [20, 6],
     sources: { news: '"White House"', statements: 'whitehouse.gov', register: ['executive-office-of-the-president'] },
   },
   {
-    id: 'supreme-court', name: 'Supreme Court', branch: 'judicial', at: [82, 7],
+    id: 'supreme-court', name: 'Supreme Court', branch: 'judicial', at: [60, 6],
     sources: { news: '"Supreme Court" ruling', statements: 'supremecourt.gov' },
   },
   {
-    id: 'treasury', name: 'Department of the Treasury', branch: 'executive', at: [59, 4],
+    id: 'treasury', name: 'Department of the Treasury', branch: 'executive', at: [34, 3],
     sources: { news: 'Treasury Department', statements: 'treasury.gov', register: ['treasury-department'] },
   },
   {
-    id: 'justice', name: 'Department of Justice', branch: 'executive', at: [63, 15],
+    id: 'justice', name: 'Department of Justice', branch: 'executive', at: [40, 13],
     sources: { news: '"Justice Department"', statements: 'justice.gov', register: ['justice-department'] },
   },
   {
-    id: 'state', name: 'Department of State', branch: 'executive', at: [24, 10],
+    id: 'state', name: 'Department of State', branch: 'executive', at: [10, 8],
     sources: { news: '"State Department"', statements: 'state.gov', register: ['state-department'] },
   },
   {
-    id: 'hhs', name: 'Health and Human Services', branch: 'executive', at: [64, 42],
+    id: 'hhs', name: 'Health and Human Services', branch: 'executive', at: [44, 32],
     sources: { news: '"Health and Human Services"', statements: 'hhs.gov', register: ['health-and-human-services-department'] },
   },
   {
-    id: 'pentagon', name: 'Department of Defense', branch: 'executive', at: [0, 44],
+    id: 'pentagon', name: 'Department of Defense', branch: 'executive', at: [0, 34],
     sources: { news: 'Pentagon', statements: 'defense.gov', register: ['defense-department'] },
   },
 ];

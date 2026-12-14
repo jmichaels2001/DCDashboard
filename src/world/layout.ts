@@ -1,94 +1,146 @@
-// The map of Washington, as data. Ground is a grid of 16px tiles described by painted rectangles
-// (later entries win); scenery is a list of placed sprites. North is up, the Potomac is on the left.
+// The map of Washington, as data, on an isometric tile grid.
+// x runs east (screen lower-right), y runs south (screen lower-left). One tile = 32 x 16 px.
+// Ground is painted by rectangles (later entries win); scenery is a list of placed props.
 // To move a road or a park, edit a line here: nothing else needs to change.
 
-export const TILE = 16;
-export const COLS = 96;
-export const ROWS = 60;
+export const TW = 32, TH = 16;
+export const COLS = 72, ROWS = 48;
+const TOP = 280;                                   // headroom for the tallest sprites at the back
 
-export type Ground = 'grass' | 'lawn' | 'gravel' | 'sidewalk' | 'plaza' | 'road' | 'water' | 'pool';
-type Rect = [Ground, number, number, number, number];   // terrain, x, y, w, h (tiles)
+export const WORLD_W = (COLS + ROWS) * (TW / 2);
+export const WORLD_H = (COLS + ROWS) * (TH / 2) + TOP + 40;
 
-// The river's west bank, per row: straight in the north, bending east toward the south.
-export const riverX = (y: number) => (y < 26 ? 3 : Math.round(3 + (y - 26) * 0.7));
-const RIVER_WIDTH = 6;
+// Screen position of a tile corner (fractional tiles allowed).
+export const iso = (tx: number, ty: number): [number, number] => [ROWS * (TW / 2) + (tx - ty) * (TW / 2), TOP + (tx + ty) * (TH / 2)];
 
-const rects: Rect[] = [
-  // Avenues and streets (east-west first, then north-south).
-  ['road', 0, 24, COLS, 2],      // Constitution Ave
-  ['road', 0, 39, COLS, 2],      // Independence Ave
-  ['road', 57, 13, 39, 2],       // Pennsylvania Ave
-  ['road', 0, 54, COLS, 2],      // Maine Ave
-  ['road', 34, 0, 2, 24],        // 17th St
-  ['road', 55, 0, 2, 41],        // 15th St
-  ['road', 20, 0, 2, 24],        // 23rd St
-  ['road', 77, 41, 2, 19],       // 7th St SW
-  ['road', 92, 0, 2, 24],        // 1st St NE
+export type Ground = 'grass' | 'lawn' | 'gravel' | 'sidewalk' | 'plaza' | 'cobble' | 'road' | 'water' | 'pool' | 'dirt';
+type Rect = [Ground, number, number, number, number];          // terrain, x, y, w, h (tiles)
 
-  // Lafayette Square and the Ellipse around the White House.
-  ['plaza', 36, 0, 19, 4],
-  ['lawn', 38, 14, 16, 10],
-  ['gravel', 38, 14, 16, 1], ['gravel', 38, 23, 16, 1], ['gravel', 38, 14, 1, 10], ['gravel', 53, 14, 1, 10],
+// The Potomac's east bank: straight in the north, bending east toward the south.
+export const riverX = (y: number) => (y < 18 ? 2 : Math.round(2 + (y - 18) * 0.6));
+const RIVER = 5;
+const BRIDGE_Y = [23, 24];
 
-  // The National Mall: Lincoln Memorial to the Capitol.
-  ['lawn', 22, 27, 53, 11],
-  ['gravel', 22, 27, 53, 1], ['gravel', 22, 37, 53, 1],
-  ['gravel', 22, 28, 1, 9], ['gravel', 42, 28, 1, 9], ['gravel', 53, 28, 1, 9], ['gravel', 64, 28, 1, 9],
-  ['pool', 30, 31, 11, 3],                                  // Reflecting Pool
-  ['plaza', 45, 29, 6, 7],                                  // Monument grounds
-  ['lawn', 74, 26, 22, 13],                                 // Capitol grounds
-  ['plaza', 74, 30, 3, 6], ['gravel', 74, 37, 22, 1], ['gravel', 74, 26, 22, 1],
-  ['plaza', 82, 37, 8, 2],                                  // Capitol east front
-  ['plaza', 84, 15, 6, 3],                                  // Supreme Court plaza
-  ['plaza', 22, 28, 8, 8],                                  // Lincoln Memorial steps
-  ['road', 3, 31, 19, 2],                                   // Memorial Bridge
+const mapped: Rect[] = [
+  // East-west avenues.
+  ['road', 0, 17, 56, 2],         // Constitution Ave
+  ['road', 0, 29, 56, 2],         // Independence Ave
+  ['road', 33, 11, 22, 2],        // Pennsylvania Ave
+  ['road', 0, 44, COLS, 2],       // Maine Ave
+  ['road', 0, BRIDGE_Y[0], 14, 2],// Memorial Bridge
+  // North-south streets.
+  ['road', 18, 0, 2, 17], ['road', 32, 0, 2, 17], ['road', 38, 31, 2, 13], ['road', 47, 0, 2, 11],
+  ['road', 52, 31, 2, 13], ['road', 67, 0, 2, 44], ['road', 8, 0, 2, 17],
+
+  // Lafayette Square, the White House grounds and the Ellipse.
+  ['plaza', 20, 0, 12, 3], ['gravel', 20, 3, 12, 1],
+  ['lawn', 20, 4, 12, 13], ['gravel', 20, 12, 12, 1], ['gravel', 20, 16, 12, 1], ['gravel', 25, 12, 2, 5],
+
+  // The National Mall.
+  ['lawn', 13, 19, 43, 10],
+  ['gravel', 13, 19, 43, 1], ['gravel', 13, 28, 43, 1],
+  ['plaza', 13, 20, 7, 8],                                   // Lincoln Memorial
+  ['pool', 20, 22, 10, 3],                                   // Reflecting Pool
+  ['plaza', 31, 20, 6, 8],                                   // Monument grounds
+  ['gravel', 37, 23, 19, 1], ['gravel', 44, 20, 1, 8],
+
+  // Capitol grounds and the Supreme Court plaza.
+  ['lawn', 56, 13, 11, 22], ['plaza', 55, 20, 2, 8], ['gravel', 56, 13, 11, 1], ['gravel', 56, 34, 11, 1],
+  ['plaza', 59, 4, 8, 9],
+
+  // Eastern Market-style square south of the Capitol.
+  ['cobble', 55, 36, 11, 7],
+
+  // Plaza in front of the Treasury.
+  ['plaza', 33, 2, 6, 9],
 ];
 
-// Tidal Basin: an oval pond south of the Monument.
-const inBasin = (x: number, y: number) => ((x - 46) / 6.5) ** 2 + ((y - 47) / 4.5) ** 2 <= 1;
+// Roads that reach the edge of the mapped area carry on into the city around it.
+const EDGE = 80;
+export const rects: Rect[] = mapped.map(([g, x, y, w, h]): Rect => {
+  if (g !== 'road') return [g, x, y, w, h];
+  const [x0, y0] = [x === 0 ? -EDGE : x, y === 0 ? -EDGE : y];
+  return [g, x0, y0, (x + w === COLS ? x + w + EDGE : x + w) - x0, (y + h === ROWS ? y + h + EDGE : y + h) - y0];
+});
 
-export function groundAt(x: number, y: number): Ground {
-  let g: Ground = 'grass';
-  for (const [t, rx, ry, w, h] of rects) if (x >= rx && x < rx + w && y >= ry && y < ry + h) g = t;
-  const r = riverX(y);
-  if (x >= r && x < r + RIVER_WIDTH && !(g === 'road' && y >= 31 && y <= 32)) g = 'water';
-  if (inBasin(x, y)) g = 'water';
-  // Sidewalks line every road.
-  if (g === 'grass' || g === 'lawn') {
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
-      if (rawRoad(x + dx, y + dy)) return 'sidewalk';
+// Every tile that shows on screen: the mapped area plus the plain city around it, out to the
+// edges of the world rectangle so the map never ends in empty space.
+export function eachTile(fn: (x: number, y: number) => void) {
+  for (let y = -COLS; y < ROWS + COLS; y++) for (let x = -ROWS; x < COLS + ROWS; x++) {
+    const [sx, sy] = iso(x, y);
+    if (sx + TW / 2 > 0 && sx - TW / 2 < WORLD_W && sy + TH > 0 && sy < WORLD_H) fn(x, y);
   }
+}
+export const inMap = (x: number, y: number) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
+
+// Tidal Basin: an oval pond south of the Monument.
+const inBasin = (x: number, y: number) => ((x + 0.5 - 28) / 4.8) ** 2 + ((y + 0.5 - 36) / 3.6) ** 2 <= 1;
+
+const inRect = (x: number, y: number, [, rx, ry, w, h]: Rect) => x >= rx && x < rx + w && y >= ry && y < ry + h;
+export const isRiver = (x: number, y: number) => x >= riverX(y) && x < riverX(y) + RIVER && !BRIDGE_Y.includes(y);
+
+// Outside the mapped area, a plain street grid breaks the city into blocks.
+const gridStreet = (x: number, y: number) => !inMap(x, y) && ((x + EDGE) % 9 < 2 || (y + EDGE) % 8 < 2);
+
+function rawGround(x: number, y: number): Ground {
+  let g: Ground = gridStreet(x, y) && x >= riverX(y) + RIVER ? 'road' : 'grass';
+  for (const r of rects) if (inRect(x, y, r)) g = r[0];
+  if (isRiver(x, y) || inBasin(x, y)) g = 'water';
   return g;
 }
 
-// Roads as rectangles, for lane markings and traffic. Wider than tall = east-west.
-export const roads = rects.filter(([t]) => t === 'road').map(([, x, y, w, h]) => ({ x, y, w, h, horizontal: w > h }));
+// Sidewalks line every road.
+export function groundAt(x: number, y: number): Ground {
+  const g = rawGround(x, y);
+  if (g === 'grass' || g === 'lawn') for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (rawGround(x + dx, y + dy) === 'road') return 'sidewalk';
+  return g;
+}
 
-const rawRoad = (x: number, y: number) => rects.some(([t, rx, ry, w, h]) => t === 'road' && x >= rx && x < rx + w && y >= ry && y < ry + h)
-  && !(x >= riverX(y) && x < riverX(y) + RIVER_WIDTH && !(y >= 31 && y <= 32));
+export const roads = rects.filter((r) => r[0] === 'road').map(([, x, y, w, h]) => ({ x, y, w, h, horizontal: w > h }));
 
-// Placed scenery. Positions are in tiles; the sprite's bottom-centre sits on that point.
+// Which part of town a tile is in, to choose what kind of buildings fill it.
+export type District = 'downtown' | 'foggy' | 'hill' | 'southwest' | 'arlington' | 'park';
+export function district(x: number, y: number): District {
+  if (x < riverX(y)) return 'arlington';
+  if (!inMap(x, y)) { const d = district(Math.min(COLS - 1, Math.max(0, x)), Math.min(ROWS - 1, Math.max(0, y))); return d === 'park' ? 'hill' : d; }
+  if (x >= 69) return 'hill';
+  if (y < 17) return x < 18 ? 'foggy' : 'downtown';
+  if (y > 30) return 'southwest';
+  return 'park';
+}
+
+// Placed scenery, in tiles. Voxel sprites sit with their model origin on (x, y).
 export type Prop = { sprite: string; x: number; y: number; anim?: boolean };
 
+const ring = (cx: number, cy: number, rx: number, ry: number, n: number, sprite: (i: number) => string): Prop[] =>
+  Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return { sprite: sprite(i), x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry }; });
+const row = (x0: number, y0: number, dx: number, dy: number, n: number, sprite: (i: number) => string): Prop[] =>
+  Array.from({ length: n }, (_, i) => ({ sprite: sprite(i), x: x0 + dx * i, y: y0 + dy * i }));
+
 export const scenery: Prop[] = [
-  { sprite: 'lincoln', x: 26, y: 34.5 },
-  { sprite: 'monument', x: 48, y: 34 },
-  { sprite: 'flagRing', x: 48, y: 35.2 },
-  { sprite: 'fountain', x: 46, y: 21, anim: true },
-  { sprite: 'fountain', x: 85, y: 38.6, anim: true },
-  { sprite: 'fountain', x: 45.5, y: 3, anim: true },
-  ...[0, 1, 2, 3, 4, 5].map((i) => ({ sprite: 'flowerbed', x: 39.5 + i * 2.4, y: 19 })),
+  { sprite: 'lincoln', x: 14, y: 21 },
+  { sprite: 'monument', x: 33.4, y: 23.4 },
+  { sprite: 'flag-ring', x: 32.25, y: 22.25 },
+  { sprite: 'jefferson', x: 26.3, y: 40.2 },
+  { sprite: 'fountain', x: 25.2, y: 13.6, anim: true },
+  { sprite: 'fountain', x: 25.2, y: 0.6, anim: true },
+  { sprite: 'fountain', x: 60, y: 38.6, anim: true },
   // Cherry trees around the Tidal Basin.
-  ...Array.from({ length: 16 }, (_, i) => {
-    const a = (i / 16) * Math.PI * 2;
-    return { sprite: 'treeCherry', x: 46 + Math.cos(a) * 8.5, y: 47.8 + Math.sin(a) * 6 };
-  }),
-  // Rows of elms along the Mall walks.
-  ...Array.from({ length: 24 }, (_, i) => ({ sprite: i % 3 ? 'tree' : 'treeDeep', x: 24 + i * 2.1, y: 27.6 })),
-  ...Array.from({ length: 24 }, (_, i) => ({ sprite: i % 3 ? 'treeDeep' : 'tree', x: 25 + i * 2.1, y: 38 })).filter((p) => p.x < 74),
-  // Trees framing the Capitol grounds.
-  ...[76, 78, 93, 95].flatMap((x) => [28, 31, 34].map((y) => ({ sprite: 'treeDeep', x, y: y + 1 }))),
-  // Lamps and benches along the Mall.
-  ...Array.from({ length: 12 }, (_, i) => ({ sprite: 'lamp', x: 27 + i * 4.2, y: 28.2 })),
-  ...Array.from({ length: 10 }, (_, i) => ({ sprite: 'bench', x: 29 + i * 4.2, y: 37.6 })),
+  ...ring(27.6, 35.6, 6.2, 5, 18, (i) => `tree-cherry-${i % 2}`),
+  // Elms along both Mall walks, lamps and benches between them.
+  ...row(37.5, 18.9, 1.6, 0, 12, (i) => `tree-elm-${i % 3}`), ...row(37.5, 28.3, 1.6, 0, 12, (i) => `tree-elm-${(i + 1) % 3}`),
+  ...row(38.2, 20.1, 3.2, 0, 6, () => 'lamp'), ...row(38.6, 27.2, 3.2, 0, 6, () => 'bench'),
+  ...row(20.2, 21.1, 2, 0, 5, (i) => `tree-elm-${i % 3}`), ...row(20.2, 25.3, 2, 0, 5, (i) => `tree-elm-${(i + 2) % 3}`),
+  // Food trucks lined up on the Mall walks.
+  ...row(46, 19.15, 2, 0, 4, (i) => `truck-x-${i % 3}`), ...row(46.8, 27.85, 2.4, 0, 3, (i) => `truck-x-${(i + 1) % 3}`),
+  // Ellipse and Lafayette Square.
+  ...ring(25.6, 14, 5.2, 1.8, 10, (i) => `tree-oak-${i % 3}`),
+  ...row(20.5, 5, 0, 1.4, 5, (i) => `tree-oak-${i % 3}`), ...row(30.8, 5, 0, 1.4, 5, (i) => `tree-oak-${(i + 1) % 3}`),
+  ...row(21, 1.4, 1.5, 0, 7, (i) => (i % 2 ? 'bench' : 'flowerbed')),
+  // Capitol grounds.
+  ...row(56.3, 14.5, 0, 1.6, 4, (i) => `tree-oak-${i % 3}`), ...row(56.3, 28.5, 0, 1.6, 4, (i) => `tree-oak-${(i + 2) % 3}`),
+  ...row(65.4, 14.5, 0, 1.8, 11, (i) => `tree-elm-${i % 3}`),
+  // Market square: stalls and café tables.
+  ...row(55.6, 36.6, 1.4, 0, 6, (i) => `stall-${i % 4}`), ...row(55.8, 41.2, 1.5, 0, 6, (i) => `stall-${(i + 2) % 4}`),
+  ...row(56, 38.4, 1.7, 0, 5, (i) => `umbrella-${i % 4}`), ...row(56.6, 39.8, 1.7, 0, 5, (i) => `umbrella-${(i + 1) % 4}`),
 ];

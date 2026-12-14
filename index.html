@@ -11,11 +11,14 @@
 <body>
   <header>
     <h1>Washington, today</h1>
-    <p>Drag to look around, scroll or pinch to zoom. Click a building for an AI summary of its latest news, statements, filings and bills, with sources. A letter above a roof means something new.</p>
+    <p>Drag to look around, scroll or pinch to zoom. Click a building for an AI summary of its latest news, statements, filings and bills, with sources. A speech bubble over a roof means there is news from the last two days.</p>
   </header>
   <main>
     <div class="stage">
       <div class="label" hidden><strong></strong><span></span></div>
+      <div class="time" role="group" aria-label="Time of day">
+        <button type="button" value="live" aria-pressed="true">Live</button><button type="button" value="day" aria-pressed="false">Day</button><button type="button" value="sunset" aria-pressed="false">Sunset</button><button type="button" value="night" aria-pressed="false">Night</button>
+      </div>
       <div class="zoom"><button class="zoom-in" type="button" aria-label="Zoom in">+</button><button class="zoom-out" type="button" aria-label="Zoom out">−</button></div>
     </div>
     <aside hidden>

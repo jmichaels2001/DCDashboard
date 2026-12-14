@@ -1,9 +1,10 @@
 # Architecture
 
-A pixel-art map of Washington DC in a 3/4 top-down view. Each landmark is a branch of government
-or a department: hover to see its name, click to read its latest news, statements, filings and
-bills. People walk the paths, cars drive the avenues, flags wave, and it snows in winter. A letter
-bubble over a roof means that building has items from the last two days. There is no player.
+An isometric pixel-art map of Washington DC. Each landmark is a branch of government or a
+department: hover to see its name, click for an AI summary of its latest news, statements, filings
+and bills. People walk the sidewalks, traffic drives the avenues, fountains run, the light follows
+the clock in Washington (windows and lamps glow at night), and it snows in winter. A speech bubble
+over a roof means that building has items from the last two days. There is no player.
 
 Stack: Vite + TypeScript, PixiJS 8 for drawing. No other runtime dependencies.
 
@@ -21,35 +22,44 @@ atlas + data ────────┴──► src/main.ts ──► map, pan
 | File | Job |
 |---|---|
 | `src/config/buildings.ts` | The clickable buildings: id, name, branch, map spot, feeds. Shared types. |
-| `src/world/layout.ts` | The map as data: roads, lawns, river, ponds as rectangles; placed scenery. |
-| `src/world/ground.ts` | Bakes the ground tiles into one texture; animated water; lane markings. |
-| `src/world/scene.ts` | Places landmarks (with outline, flag, bubble), scenery, and fills open land with city. |
-| `src/world/life.ts` | Cars and pedestrians. |
-| `src/world/camera.ts` | Drag to pan, wheel/pinch/buttons to zoom, clamped to the map. |
+| `src/world/layout.ts` | The map as data on the iso grid: `iso()`, roads, lawns, river, ponds as rectangles; districts; placed scenery; `eachTile()` (map plus the city grid around it). |
+| `src/world/ground.ts` | Bakes the ground tiles into one texture; animated water set lower than the land; lane markings. |
+| `src/world/scene.ts` | Places landmarks (hit area, hover ring, news bubble), scenery, and packs open land with city. Builds the `night` mirror for the glow. |
+| `src/world/life.ts` | Traffic (cars, buses, food trucks, keeping right) and pedestrians. |
+| `src/world/lighting.ts` | Time of day: GLSL grade filter (colour, cloud shadows, vignette) and glow filter (lit windows and lamps, with bloom). |
+| `src/world/camera.ts` | Drag to pan, wheel/pinch/buttons to zoom, clamped to the world. |
 | `src/world/weather.ts` | Snow from December to February. |
 | `src/ui/panel.ts` | Side panel: AI Summary tab (points with source chips) and Sources tab. |
 | `src/data.ts` | Loads and caches `public/data/<id>.json`; counts fresh items. |
 | `src/main.ts` | Boots Pixi and wires everything together. |
-| `tools/art/paint.ts` | Tiny pixel painter (rects, ellipses, dithering, auto-outline) and the palette. |
-| `tools/art/landmarks.ts` | The landmark drawings. Sprite name = building id. |
-| `tools/art/props.ts`, `tiles.ts` | Trees, lamps, cars, people, row houses, ground tiles. |
-| `tools/art/build.ts` | Packs every sprite into the atlas. |
+| `tools/art/paint.ts` | Tiny pixel painter (rects, ellipses, auto-outline) and the palette. |
+| `tools/art/voxel.ts` | Voxel models (`Vox`: boxes, cylinders, domes, window grids) and the iso renderer: shaded faces, cast shadow, outline, lit-window layer. |
+| `tools/art/iso/landmarks.ts` | The landmark models. Model name = building id. |
+| `tools/art/iso/city.ts` | City building kit: row houses, shops, offices, towers, brick blocks, in several footprints. |
+| `tools/art/iso/props.ts`, `ground.ts` | Trees, lamps, vehicles, stalls, fountains; ground tiles and people. |
+| `tools/art/build.ts` | Renders every model and packs the atlas, with each model's anchor and size in `meta.models`. |
+| `tools/art/dev/look.ts` | Dev helper: writes a contact sheet of sprites to a PNG for a quick look. |
 | `scripts/fetch-data.ts` | Daily data pull. |
 
 ## Common changes
 
-- **Add a building:** add an entry in `src/config/buildings.ts`, add a drawing with the same id in
-  `tools/art/landmarks.ts` (or reuse `office(...)`), run `npm run art`.
+- **Add a building:** add an entry in `src/config/buildings.ts` (its `at` tile must be clear land),
+  add a model with the same id in `tools/art/iso/landmarks.ts` (or reuse `office(...)`), run `npm run art`.
 - **Move a road or park:** edit its rectangle in `src/world/layout.ts`.
 - **Tweak the art:** edit `tools/art/*`, run `npm run art`, check with `npm run dev`.
+- **Change the light:** edit `LOOKS` (each phase's colour) or `DAY` (hour to phase) in `lighting.ts`.
 - **Add a feed:** add a key to `Sources` and `feedLabels` in `buildings.ts`, and a fetcher in the
   `feeds` map in `scripts/fetch-data.ts`. It appears under Sources and feeds the summary automatically.
 
 ## Art conventions
 
-- 16 px tiles. Light comes from the top-left. Ramps in `paint.ts` run light to dark.
-- Draw flat shapes, then `outline()` for the dark contour. Shadows use the translucent `SHADOW`.
-- Everything that stands up is anchored at its bottom-centre and depth-sorted by that y.
+- 2:1 isometric. A tile is 32 x 16 px and 8 x 8 voxels; a voxel is 4 px wide. `x` runs east
+  (screen lower-right), `y` south (screen lower-left), `z` up.
+- Buildings are voxel models; the renderer shades top/left/right faces (light from the back-left),
+  casts the shadow toward +x, and outlines the silhouette. Windows marked `glow` also go into
+  `<name>@lights`, which the night layer shows.
+- A model sprite's pivot is its (0,0,0) corner, so `sprite.position = iso(tx, ty)` puts it on the
+  grid. Depth (`zIndex`) is `x + y` of the footprint's centre, for everything including movers.
 - All art is original and generated from code, so there are no binary sources to keep in sync.
 
 ## Feeds

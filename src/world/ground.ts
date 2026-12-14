@@ -1,80 +1,97 @@
-// Turns the layout's tile grid into display objects: one baked texture for the still ground,
-// plus animated sprites for water so the river and pools shimmer.
+// Turns the layout's tile grid into display objects: animated water sitting a few pixels low,
+// and one baked texture for the land (tiles, river embankments, lane markings).
 
 import { AnimatedSprite, Container, Graphics, RenderTexture, Sprite, type Renderer, type Spritesheet } from 'pixi.js';
-import { COLS, ROWS, TILE, groundAt, roads, type Ground } from './layout';
+import { TW, TH, WORLD_W, WORLD_H, eachTile, groundAt, iso, roads, type Ground } from './layout';
 
-// Deterministic per-tile noise, so variants and mowing stripes don't move between reloads.
 const hash = (x: number, y: number) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
+const WATER_DROP = 5;                 // water sits this many px below the land around it
+const isWet = (g: Ground) => g === 'water' || g === 'pool';
 
 function tileFor(g: Ground, x: number, y: number): string {
   switch (g) {
     case 'grass': { const h = hash(x, y) % 10; return h < 5 ? 'grass0' : h < 8 ? 'grass1' : h < 9 ? 'grass2' : 'grass3'; }
-    case 'lawn': return x % 4 < 2 ? 'lawnLight' : 'lawnDark';   // mowed stripes
+    case 'lawn': return (x + y) % 2 ? 'lawnA' : 'lawnB';
     default: return g;
   }
 }
 
-// Yellow centre dashes along every road, and zebra crossings where roads meet.
+const diamond = (x: number, y: number, dy = 0) => {
+  const [cx, cy] = iso(x, y);
+  return [cx, cy + dy, cx + TW / 2, cy + TH / 2 + dy, cx, cy + TH + dy, cx - TW / 2, cy + TH / 2 + dy];
+};
+
+// Embankment faces where land meets water on the near (+x / +y) sides, so water reads as lower.
+function banks(g: Graphics) {
+  eachTile((x, y) => {
+    if (isWet(groundAt(x, y))) return;
+    const [cx, cy] = iso(x, y);
+    const left = [cx - TW / 2, cy + TH / 2], bottom = [cx, cy + TH], right = [cx + TW / 2, cy + TH / 2];
+    if (isWet(groundAt(x, y + 1)))
+      g.poly([left[0], left[1], bottom[0], bottom[1], bottom[0], bottom[1] + WATER_DROP, left[0], left[1] + WATER_DROP]).fill(0xc9b48f);
+    if (isWet(groundAt(x + 1, y)))
+      g.poly([bottom[0], bottom[1], right[0], right[1], right[0], right[1] + WATER_DROP, bottom[0], bottom[1] + WATER_DROP]).fill(0xa8936f);
+  });
+}
+
+// Yellow centre dashes along every road, zebra crossings just before intersections.
 function markings(g: Graphics) {
-  const crosses = (h: typeof roads[number], v: typeof roads[number]) => v.x >= h.x && v.x < h.x + h.w && h.y >= v.y && h.y < v.y + v.h;
+  const dash = (a: [number, number], b: [number, number], color: number) => g.poly([a[0], a[1] - 1, b[0], b[1] - 1, b[0], b[1] + 1, a[0], a[1] + 1]).fill(color);
+  const isRoad = (x: number, y: number) => groundAt(x, y) === 'road';
   for (const r of roads) {
-    const others = roads.filter((o) => o.horizontal !== r.horizontal);
     const len = r.horizontal ? r.w : r.h;
-    for (let i = 0; i < len; i += 1) {
+    for (let i = 0; i < len; i++) {
       const tx = r.horizontal ? r.x + i : r.x, ty = r.horizontal ? r.y : r.y + i;
-      const nearCrossing = others.some((o) => r.horizontal
-        ? crosses(r, o) && tx >= o.x - 1 && tx <= o.x + o.w
-        : crosses(o, r) && ty >= o.y - 1 && ty <= o.y + o.h);
-      if (groundAt(tx, ty) !== 'road') continue;
-      if (nearCrossing) continue;
-      if (r.horizontal) g.rect(tx * TILE + 3, (r.y + 1) * TILE - 1, 9, 2).fill(0xf5d76e);
-      else g.rect((r.x + 1) * TILE - 1, ty * TILE + 3, 2, 9).fill(0xf5d76e);
-    }
-    for (const o of others) {
-      const [h, v] = r.horizontal ? [r, o] : [o, r];
-      if (!crosses(h, v) || !r.horizontal || groundAt(v.x, h.y) !== 'road') continue;
-      for (const cx of [v.x - 1, v.x + v.w]) for (let j = 1; j < h.h * TILE; j += 4) g.rect(cx * TILE + 2, h.y * TILE + j, 12, 2).fill(0xf4f4f4);
+      const crossing = r.horizontal ? isRoad(tx, ty - 1) || isRoad(tx, ty + 2) : isRoad(tx - 1, ty) || isRoad(tx + 2, ty);
+      if (!isRoad(tx, ty) || crossing) continue;
+      if (r.horizontal) dash(iso(tx + 0.2, r.y + 1), iso(tx + 0.7, r.y + 1), 0xf5d76e);
+      else dash(iso(r.x + 1, ty + 0.2), iso(r.x + 1, ty + 0.7), 0xf5d76e);
+      const nextCrossing = r.horizontal ? isRoad(tx + 1, ty - 1) || isRoad(tx + 1, ty + 2) : isRoad(tx - 1, ty + 1) || isRoad(tx + 2, ty + 1);
+      if (nextCrossing) for (let k = 0.15; k < 2; k += 0.3) {
+        if (r.horizontal) dash(iso(tx + 0.55, r.y + k), iso(tx + 0.95, r.y + k), 0xf4f4f4);
+        else dash(iso(r.x + k, ty + 0.55), iso(r.x + k, ty + 0.95), 0xf4f4f4);
+      }
     }
   }
 }
 
-export function buildGround(renderer: Renderer, sheet: Spritesheet): Container {
+// plates: tiles under city buildings, drawn as pavement instead of grass.
+export function buildGround(renderer: Renderer, sheet: Spritesheet, plates: Set<string>): Container {
   const layer = new Container();
-  const still = new Container();
-  const shore = new Graphics();
 
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+  const deep = new Graphics();
+  const water = new Container();
+  eachTile((x, y) => {
     const g = groundAt(x, y);
-    if (g === 'water' || g === 'pool') {
-      const s = new AnimatedSprite(sheet.animations[g]);
-      s.position.set(x * TILE, y * TILE);
-      s.animationSpeed = 0.03;
-      s.gotoAndPlay(hash(x, y) % 3);
-      layer.addChild(s);
-      // Foam or a stone rim where water meets land.
-      const rim = g === 'pool' ? 0xdcd2bf : 0xc8f2ff;
-      for (const [dx, dy, rx, ry, rw, rh] of [[0, -1, 0, 0, TILE, 2], [0, 1, 0, TILE - 2, TILE, 2], [-1, 0, 0, 0, 2, TILE], [1, 0, TILE - 2, 0, 2, TILE]]) {
-        const n = groundAt(x + dx, y + dy);
-        if (n !== 'water' && n !== 'pool' && x + dx >= 0 && x + dx < COLS && y + dy >= 0 && y + dy < ROWS)
-          shore.rect(x * TILE + rx, y * TILE + ry, rw, rh).fill(rim);
-      }
-      continue;
-    }
-    const s = new Sprite(sheet.textures[tileFor(g, x, y)]);
-    s.position.set(x * TILE, y * TILE);
-    still.addChild(s);
-  }
+    if (!isWet(g)) return;
+    deep.poly(diamond(x, y)).fill(0x2f86c8);
+    const s = new AnimatedSprite(sheet.animations[g]);
+    const [cx, cy] = iso(x, y);
+    s.position.set(cx - TW / 2, cy + WATER_DROP);
+    s.animationSpeed = 0.025;
+    s.gotoAndPlay(hash(x, y) % 3);
+    water.addChild(s);
+  });
 
-  // Bake the still ground into one texture: thousands of tiles become a single draw call.
-  const baked = RenderTexture.create({ width: COLS * TILE, height: ROWS * TILE, scaleMode: 'nearest' });
-  renderer.render({ container: still, target: baked });
-  still.destroy({ children: true });
-
-  layer.addChildAt(new Sprite(baked), 0);
-  layer.addChild(shore);
+  const land = new Container();
+  eachTile((x, y) => {
+    const g = groundAt(x, y);
+    if (isWet(g)) return;
+    const s = new Sprite(sheet.textures[plates.has(`${x},${y}`) ? 'sidewalk' : tileFor(g, x, y)]);
+    const [cx, cy] = iso(x, y);
+    s.position.set(cx - TW / 2, cy);
+    land.addChild(s);
+  });
   const lines = new Graphics();
+  banks(lines);
   markings(lines);
-  layer.addChild(lines);
+  land.addChild(lines);
+
+  // Bake the land: thousands of tiles become one texture and one draw call.
+  const baked = RenderTexture.create({ width: WORLD_W, height: WORLD_H, scaleMode: 'nearest' });
+  renderer.render({ container: land, target: baked });
+  land.destroy({ children: true });
+
+  layer.addChild(deep, water, new Sprite(baked));
   return layer;
 }

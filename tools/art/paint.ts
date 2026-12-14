@@ -32,6 +32,13 @@ export class Sprite {
     d[i + 3] = Math.max(d[i + 3], a);
   }
 
+  // Overwrite a pixel exactly (no blending), including with transparency.
+  put(x: number, y: number, c: RGBA) {
+    x = Math.round(x); y = Math.round(y);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    this.data.set(c, (y * this.w + x) * 4);
+  }
+
   rect(x: number, y: number, w: number, h: number, c: string | RGBA) {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.px(x + i, y + j, c);
   }

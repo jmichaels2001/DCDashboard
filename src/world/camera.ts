@@ -2,7 +2,8 @@
 
 import type { Container } from 'pixi.js';
 
-export function camera(world: Container, el: HTMLElement, mapW: number, mapH: number) {
+// home: the world point (px) to centre on at start.
+export function camera(world: Container, el: HTMLElement, mapW: number, mapH: number, home: [number, number]) {
   let zoom = 1;
   const minZoom = () => Math.max(el.clientWidth / mapW, el.clientHeight / mapH);
 
@@ -21,11 +22,11 @@ export function camera(world: Container, el: HTMLElement, mapW: number, mapH: nu
     clamp();
   };
 
-  // Start zoomed so the Mall fills the view, centred on the Monument.
+  // Start close enough to see the pixels, with the Mall and the Capitol in view.
   const fit = () => {
-    zoom = Math.max(minZoom(), Math.round(Math.min(el.clientWidth / 900, el.clientHeight / 520) * 2) / 2 || 1);
-    world.x = el.clientWidth / 2 - 48 * 16 * zoom;
-    world.y = el.clientHeight / 2 - 26 * 16 * zoom;
+    zoom = Math.max(minZoom(), Math.round(Math.min(el.clientWidth / 1000, el.clientHeight / 560) * 4) / 4 || 1);
+    world.x = el.clientWidth / 2 - home[0] * zoom;
+    world.y = el.clientHeight / 2 - home[1] * zoom;
     clamp();
   };
 
